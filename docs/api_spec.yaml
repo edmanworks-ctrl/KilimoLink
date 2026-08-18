@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: KilimoLink API
+  version: 0.1.0
+  description: API spec for the KilimoLink marketplace backend.
+servers:
+  - url: http://localhost:5001/api
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string

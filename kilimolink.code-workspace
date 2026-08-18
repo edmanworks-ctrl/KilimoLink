@@ -1,0 +1,52 @@
+{
+  "folders": [
+    { "path": "." },
+    { "path": "frontend" },
+    { "path": "backend" }
+  ],
+  "settings": {
+    "editor.tabSize": 2,
+    "files.exclude": {
+      "**/node_modules": true,
+      "**/.git": true
+    },
+    "terminal.integrated.cwd": "${workspaceFolder}",
+    "eslint.workingDirectories": ["./frontend", "./backend"]
+  },
+  "extensions": {
+    "recommendations": [
+      "dbaeumer.vscode-eslint",
+      "esbenp.prettier-vscode",
+      "ms-vscode.vscode-typescript-next",
+      "rangav.vscode-thunder-client",
+      "mtxr.sqltools",
+      "mtxr.sqltools-driver-pg",
+      "eamodio.gitlens"
+    ]
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Start Backend (Dev)",
+        "type": "shell",
+        "command": "cd backend && npm run dev",
+        "group": "build",
+        "problemMatcher": []
+      },
+      {
+        "label": "Start Frontend (Dev)",
+        "type": "shell",
+        "command": "cd frontend && npm run dev",
+        "group": "build",
+        "problemMatcher": []
+      },
+      {
+        "label": "Install All Dependencies",
+        "type": "shell",
+        "command": "npm run install:all",
+        "group": "build"
+      }
+    ]
+  }
+}

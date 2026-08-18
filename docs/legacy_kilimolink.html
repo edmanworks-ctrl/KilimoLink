@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>KilimoLink - Tanzania to Nairobi Grain Marketplace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.development.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.development.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/babel-standalone@6.26.0/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0A0F0D;
+            overflow-x: hidden;
+            color: #E8F5E9;
+        }
+        #root {
+            min-height: 100vh;
+        }
+        .loader {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #2ECC71;
+        }
+        .loader-spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid #1E2E24;
+            border-top-color: #2ECC71;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-slide {
+            animation: slideIn 0.3s ease forwards;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #111916; }
+        ::-webkit-scrollbar-thumb { background: #2ECC71; border-radius: 10px; }
+        button { transition: all 0.2s ease; }
+        button:active { transform: scale(0.97); }
+        .card-hover:hover { transform: translateY(-2px); border-color: #2ECC7133 !important; transition: 0.2s; }
+        @media (max-width: 768px) {
+            .sidebar-desktop { display: none; }
+            .mobile-menu-btn { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+<div id="root">
+    <div class="loader">
+        <div class="loader-spinner"></div>
+        <div>Loading KilimoLink marketplace...</div>
+    </div>
+</div>
+
+<script type="text/babel">
+    // ────────── REACT & GLOBAL STATE ──────────
+    const { useState, useEffect, useReducer, createContext, useContext } = React;
+
+    // ---------- EXCHANGE RATES ----------
+    const EXCHANGE = { USD_TZS: 2630, USD_KES: 129.5, TZS_KES: 0.0493 };
+    const toKES = (tzs) => Number((tzs * EXCHANGE.TZS_KES).toFixed(0));
+    const toTZS = (kes) => Number((kes / EXCHANGE.TZS_KES).toFixed(0));
+    const fmtTZS = (n) => `TZS ${Number(n).toLocaleString()}`;
+    const fmtKES = (n) => `KES ${Number(n).toLocaleString()}`;
+
+    // ---------- MOCK INITIAL DATA ----------
+    const initialProducts = [
+        { id: "B001", supplierId: "S1", supplierName: "Kilosa Grain Co.", region: "Kilosa, Morogoro", product: "Maize", grade: "Grade 1", moisture: 13.2, foreignMatter: 0.8, brokenRatio: 1.2, packing: "50kg bag", quantityMT: 120, bags: 2400, harvestDate: "2025-03", storage: "Ventilated warehouse", priceTZS: 680000, status: "approved", images: ["🌽"], qcSeal: true, qcDate: "2025-04-10", escrowId: null, description: "Premium white maize, sun-dried.", createdAt: "2025-04-01" },
+        { id: "B002", supplierId: "S2", supplierName: "Mwanza Rice Millers", region: "Mwanza", product: "Rice", grade: "Grade 1", moisture: 12.5, foreignMatter: 0.5, brokenRatio: 3.1, packing: "50kg bag", quantityMT: 60, bags: 1200, harvestDate: "2025-02", storage: "Dry silo", priceTZS: 1450000, status: "approved", images: ["🌾"], qcSeal: true, qcDate: "2025-04-12", escrowId: null, description: "Long-grain polished rice", createdAt: "2025-04-02" },
+        { id: "B004", supplierId: "S1", supplierName: "Kilosa Grain Co.", region: "Kilosa, Morogoro", product: "Sorghum", grade: "Grade 1", moisture: 12.8, foreignMatter: 0.6, brokenRatio: 1.0, packing: "50kg bag", quantityMT: 45, bags: 900, harvestDate: "2025-03", storage: "Ventilated warehouse", priceTZS: 590000, status: "approved", images: ["🌾"], qcSeal: true, qcDate: "2025-04-15", escrowId: null, description: "Red sorghum, machine cleaned.", createdAt: "2025-04-03" }
+    ];
+    
+    const initialQcQueue = [
+        { id: "QC001", supplierId: "S3", supplierName: "Dodoma Legume Farms", product: "Beans", grade: "Grade 2", moisture: 14.0, quantityMT: 30, priceTZS: 1900000, packing: "100kg sack", description: "Mixed red/white beans", images: ["🫘"], submittedAt: "2025-05-06 10:00", labReport: true, status: "pending" },
+        { id: "QC002", supplierId: "S4", supplierName: "Iringa Sesame Ltd.", product: "Sesame", grade: "Grade 1", moisture: 6.5, quantityMT: 20, priceTZS: 3800000, packing: "50kg bag", description: "White sesame seeds, export quality", images: ["🌱"], submittedAt: "2025-05-07 08:30", labReport: false, status: "pending" }
+    ];
+
+    const initialOrders = [
+        { id: "ORD-001", buyerId: "B1", buyerName: "Nairobi Fresh Depot", productId: "B001", product: "Maize", quantityMT: 20, totalKES: toKES(680000)*20, status: "delivered", escrowId: "ESC-001", createdAt: "2025-04-20", tracking: [{ stage: "Loaded", done: true, ts: "2025-04-22 08:00" }, { stage: "Border Crossing", done: true, ts: "2025-04-23 14:30" }, { stage: "Nairobi Depot", done: true, ts: "2025-04-24 10:00" }, { stage: "Delivered", done: true, ts: "2025-04-24 17:00" }], disputeActive: false, accepted: false, deliveryAcceptedAt: null },
+        { id: "ORD-002", buyerId: "B1", buyerName: "Nairobi Fresh Depot", productId: "B002", product: "Rice", quantityMT: 10, totalKES: toKES(1450000)*10, status: "in_transit", escrowId: "ESC-002", createdAt: "2025-05-01", tracking: [{ stage: "Loaded", done: true, ts: "2025-05-03 09:00" }, { stage: "Border Crossing", done: true, ts: "2025-05-04 16:00" }, { stage: "Nairobi Depot", done: false, ts: null }, { stage: "Delivered", done: false, ts: null }], disputeActive: false, accepted: false, deliveryAcceptedAt: null }
+    ];
+
+    const initialEscrow = {
+        "ESC-001": { orderId: "ORD-001", balanceKES: toKES(680000)*20, status: "released", supplierPct: 90, platformPct: 10, releasedAt: "2025-04-24 17:05" },
+        "ESC-002": { orderId: "ORD-002", balanceKES: toKES(1450000)*10, status: "held", supplierPct: 90, platformPct: 10, releasedAt: null }
+    };
+
+    const initialAuditLog = [
+        { id: 1, action: "APPROVE", productId: "B001", adminId: "admin@kilimo.com", ts: "2025-04-10 14:22", notes: "Quality passed" },
+        { id: 2, action: "APPROVE", productId: "B002", adminId: "admin@kilimo.com", ts: "2025-04-12 09:15", notes: "Lab report verified" },
+        { id: 3, action: "APPROVE", productId: "B004", adminId: "admin@kilimo.com", ts: "2025-04-15 11:05", notes: "On-site passed" }
+    ];
+
+    const DEMO_USERS = {
+        "supplier@kilimo.com": { role: "supplier", name: "Kilosa Grain Co.", id: "S1", email: "supplier@kilimo.com" },
+        "buyer@kilimo.com": { role: "buyer", name: "Nairobi Fresh Depot", id: "B1", email: "buyer@kilimo.com" },
+        "admin@kilimo.com": { role: "admin", name: "Admin User", id: "A1", email: "admin@kilimo.com" }
+    };
+
+    const theme = {
+        bg: "#0A0F0D", card: "#111916", cardBorder: "#1E2E24", accent: "#2ECC71",
+        accentDark: "#27AE60", accentGlow: "rgba(46, 204, 113, 0.15)", gold: "#F39C12", red: "#E74C3C", blue: "#3498DB",
+        text: "#E8F5E9", textMuted: "#7A9E85", textDim: "#4A6B52", sidebar: "#0D1410",
+    };
+
+    // Global State Reducer
+    const appReducer = (state, action) => {
+        switch (action.type) {
+            case 'ADD_PRODUCT_TO_QC': {
+                const newQc = { ...action.payload, id: `QC${Date.now()}`, status: "pending", submittedAt: new Date().toISOString() };
+                return { ...state, qcQueue: [...state.qcQueue, newQc], auditLog: [{ id: Date.now(), action: "SUBMIT_FOR_QC", productId: newQc.product, adminId: "supplier", ts: new Date().toLocaleString(), notes: "Awaiting admin approval" }, ...state.auditLog] };
+            }
+            case 'ADMIN_APPROVE_QC': {
+                const { qcItem } = action;
+                const newProduct = { id: `P${Date.now()}`, supplierId: qcItem.supplierId, supplierName: qcItem.supplierName, product: qcItem.product, grade: qcItem.grade, moisture: qcItem.moisture, quantityMT: qcItem.quantityMT, priceTZS: qcItem.priceTZS, packing: qcItem.packing, description: qcItem.description, images: qcItem.images, status: "approved", qcSeal: true, qcDate: new Date().toISOString().slice(0,10), region: "Various" };
+                return { ...state, products: [...state.products, newProduct], qcQueue: state.qcQueue.filter(q => q.id !== qcItem.id), auditLog: [{ id: Date.now(), action: "QC_APPROVED", productId: newProduct.id, adminId: "admin", ts: new Date().toLocaleString(), notes: `Approved ${qcItem.product}` }, ...state.auditLog] };
+            }
+            case 'ADMIN_REJECT_QC': {
+                return { ...state, qcQueue: state.qcQueue.filter(q => q.id !== action.qcId), auditLog: [{ id: Date.now(), action: "QC_REJECTED", productId: action.qcId, adminId: "admin", ts: new Date().toLocaleString(), notes: "Rejected by admin" }, ...state.auditLog] };
+            }
+            case 'PLACE_ORDER': {
+                const { product, qtyMT, buyerId, buyerName, totalKES } = action;
+                const newOrderId = `ORD-${Date.now()}`;
+                const escrowId = `ESC-${Date.now()}`;
+                const tracking = [{ stage: "Loaded", done: false, ts: null }, { stage: "Border Crossing", done: false, ts: null }, { stage: "Nairobi Depot", done: false, ts: null }, { stage: "Delivered", done: false, ts: null }];
+                const newOrder = { id: newOrderId, buyerId, buyerName, productId: product.id, product: product.product, quantityMT: qtyMT, totalKES, status: "processing", escrowId, createdAt: new Date().toISOString(), tracking, disputeActive: false, accepted: false, deliveryAcceptedAt: null };
+                
+                // Deduct active marketplace quantities
+                const updatedProducts = state.products.map(p => p.id === product.id ? { ...p, quantityMT: Math.max(0, p.quantityMT - qtyMT) } : p);
+
+                return { ...state, products: updatedProducts, orders: [newOrder, ...state.orders], escrow: { ...state.escrow, [escrowId]: { orderId: newOrderId, balanceKES: totalKES, status: "held", supplierPct: 90, platformPct: 10, releasedAt: null } }, auditLog: [{ id: Date.now(), action: "ORDER_PLACED", productId: product.id, adminId: buyerId, ts: new Date().toLocaleString(), notes: `Order ${newOrderId} created, escrow ${fmtKES(totalKES)}` }, ...state.auditLog] };
+            }
+            case 'ADVANCE_TRACKING': {
+                const order = state.orders.find(o => o.id === action.orderId);
+                if (!order) return state;
+                const tracking = [...order.tracking];
+                const nextIdx = tracking.findIndex(t => !t.done);
+                if (nextIdx !== -1) {
+                    tracking[nextIdx] = { ...tracking[nextIdx], done: true, ts: new Date().toLocaleString() };
+                    let newStatus = order.status;
+                    if (nextIdx === tracking.length - 1) newStatus = "delivered";
+                    else newStatus = "in_transit";
+                    return { ...state, orders: state.orders.map(o => o.id === action.orderId ? { ...o, tracking, status: newStatus } : o), auditLog: [{ id: Date.now(), action: "TRACKING_UPDATE", productId: order.productId, adminId: "system", ts: new Date().toLocaleString(), notes: `${tracking[nextIdx].stage} completed` }, ...state.auditLog] };
+                }
+                return state;
+            }
+            case 'CONFIRM_DELIVERY': {
+                const order = state.orders.find(o => o.id === action.orderId);
+                if (!order || order.accepted) return state;
+                const escrowRec = state.escrow[order.escrowId];
+                return { ...state, orders: state.orders.map(o => o.id === action.orderId ? { ...o, accepted: true, status: "delivered", deliveryAcceptedAt: new Date().toLocaleString() } : o), escrow: { ...state.escrow, [order.escrowId]: { ...escrowRec, status: "released", releasedAt: new Date().toLocaleString() } }, auditLog: [{ id: Date.now(), action: "ESCROW_RELEASED", productId: order.productId, adminId: order.buyerId, ts: new Date().toLocaleString(), notes: `Supplier payment released` }, ...state.auditLog] };
+            }
+            case 'RAISE_DISPUTE': {
+                const order = state.orders.find(o => o.id === action.orderId);
+                if (!order || order.disputeActive) return state;
+                return { ...state, orders: state.orders.map(o => o.id === action.orderId ? { ...o, disputeActive: true, status: "disputed" } : o), escrow: { ...state.escrow, [order.escrowId]: { ...state.escrow[order.escrowId], status: "disputed" } }, auditLog: [{ id: Date.now(), action: "DISPUTE_RAISED", productId: order.productId, adminId: order.buyerId, ts: new Date().toLocaleString(), notes: `Dispute raised on order ${order.id}` }, ...state.auditLog] };
+            }
+            default: return state;
+        }
+    };
+
+    const Icon = ({ name, size = 18 }) => {
+        const map = { dashboard:"📊", marketplace:"🛒", products:"🌾", new_product:"➕", orders:"📦", tracking:"🚚", escrow:"💰", disputes:"⚖️", qc_queue:"🔬", audit_log:"📄", logout:"🚪", check:"✅" };
+        return <span style={{ fontSize: size }}>{map[name] || "•"}</span>;
+    };
+
+    const Notification = ({ msg, onClose }) => {
+        useEffect(() => { const t = setTimeout(onClose, 4000); return () => clearTimeout(t); }, [onClose]);
+        return <div style={{ position: "fixed", bottom: 20, right: 20, background: theme.card, border: `1px solid ${theme.accent}`, borderRadius: 12, padding: "12px 20px", zIndex: 10000, boxShadow: "0 8px 20px rgba(0,0,0,0.4)" }} className="toast-slide"><div style={{ display:"flex", gap:12, alignItems:"center" }}><Icon name="check" size={16}/><span style={{ fontSize:13, color: theme.text }}>{msg}</span></div></div>;
+    };
+
+    const LoginPage = ({ onLogin }) => {
+        const [email, setEmail] = useState("buyer@kilimo.com");
+        return <div style={{ minHeight:"100vh", background:theme.bg, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+            <div style={{ maxWidth:440, width:"100%" }}>
+                <div style={{ textAlign:"center", marginBottom:32 }}><div style={{ fontSize:56 }}>🌾</div><div style={{ fontSize:32, fontWeight:800, color:theme.accent }}>KilimoLink</div><div style={{ color:theme.textMuted }}>Tanzania → Nairobi Grain Exchange</div></div>
+                <div style={{ background:theme.card, borderRadius:20, padding:32, border:`1px solid ${theme.cardBorder}` }}>
+                    <div style={{ fontWeight:700, marginBottom:24 }}>Sign in to continue</div>
+                    <div style={{ borderRadius:12, padding:12, marginBottom:24, background: "rgba(255,255,255,0.02)" }}>
+                        {Object.entries(DEMO_USERS).map(([e, u]) => <div key={e} onClick={()=>setEmail(e)} style={{ cursor:"pointer", padding:"8px 0", display:"flex", gap:8, alignItems:"center", color: email===e?theme.accent:theme.textMuted }}><span>{email===e?"●":"○"}</span><span>{e}</span><span style={{ background:theme.accentGlow, padding:"2px 8px", borderRadius:20, fontSize:10, color:theme.accent }}>{u.role}</span></div>)}
+                    </div>
+                    <button onClick={() => onLogin(DEMO_USERS[email])} style={{ width:"100%", background:theme.accent, border:"none", borderRadius:10, padding:"12px", fontWeight:600, color: theme.bg, cursor:"pointer" }}>Access Marketplace →</button>
+                </div>
+            </div>
+        </div>;
+    };
+
+    const Sidebar = ({ user, activeTab, setActiveTab, onLogout }) => {
+        const navMap = {
+            supplier: ["dashboard", "products", "new_product", "orders", "escrow"],
+            buyer: ["dashboard", "marketplace", "orders", "tracking", "escrow", "disputes"],
+            admin: ["dashboard", "qc_queue", "orders", "escrow", "audit_log"]
+        };
+        const labels = { dashboard:"Dashboard", marketplace:"Marketplace", products:"My Listings", new_product:"New Batch", orders:"Order Ledger", tracking:"Logistics Tracking", escrow:"Escrow Safety", disputes:"Disputes Hub", qc_queue:"QC Lab Queue", audit_log:"System Audit" };
+        return <div style={{ width:240, background:theme.sidebar, borderRight:`1px solid ${theme.cardBorder}`, display:"flex", flexDirection:"column", height:"100vh", position:"sticky", top:0 }}>
+            <div style={{ padding:"24px 20px", borderBottom:`1px solid ${theme.cardBorder}` }}><div style={{ fontSize:20, fontWeight:800, color:theme.accent }}>KilimoLink</div><div style={{ fontSize:10, color:theme.textMuted }}>Cross-border trade</div></div>
+            <div style={{ padding:"12px 16px", borderBottom:`1px solid ${theme.cardBorder}` }}><div style={{ fontSize:12, color:theme.text }}>{user.name}</div><div><span style={{ background:theme.accentGlow, padding:"2px 10px", borderRadius:20, fontSize:10, color:theme.accent }}>{user.role.toUpperCase()}</span></div></div>
+            <nav style={{ flex:1, padding:"16px 8px" }}>{navMap[user.role].map(item=> <button key={item} onClick={()=>setActiveTab(item)} style={{ width:"100%", display:"flex", alignItems:"center", gap:12, padding:"10px 12px", borderRadius:8, border:"none", background:activeTab===item?theme.accentGlow:"transparent", color:activeTab===item?theme.accent:theme.textMuted, cursor:"pointer", marginBottom:4, textAlign:"left" }}><Icon name={item} size={16}/><span style={{ fontSize:13 }}>{labels[item]}</span></button>)}</nav>
+            <div style={{ padding:16, borderTop:`1px solid ${theme.cardBorder}` }}><button onClick={onLogout} style={{ width:"100%", background:"transparent", border:`1px solid ${theme.accent}`, borderRadius:8, padding:"8px", color:theme.accent, cursor:"pointer" }}>Logout</button></div>
+        </div>;
+    };
+
+    const Marketplace = ({ context, notify }) => {
+        const { state, dispatch } = context;
+        const [selected, setSelected] = useState(null);
+        const [qty, setQty] = useState(5);
+        return <div style={{ padding:24 }}>
+            <div style={{ fontSize:24, fontWeight:800, marginBottom:24 }}>Grain Hub Marketplace</div>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))", gap:20 }}>
+                {state.products.filter(p => p.status==="approved" && p.quantityMT > 0).map(p => (
+                    <div key={p.id} style={{ background:theme.card, borderRadius:16, border:`1px solid ${theme.cardBorder}`, overflow:"hidden" }} className="card-hover">
+                        <div style={{ background:"#16221B", padding:"16px", fontSize:36 }}>{p.images[0]} <span style={{ float:"right", fontSize:12, background:theme.accentGlow, color:theme.accent, padding:"4px 8px", borderRadius:20 }}>✓ QC PASS</span></div>
+                        <div style={{ padding:"16px" }}><div style={{ fontWeight:700, fontSize:18 }}>{p.product} ({p.grade})</div><div style={{ color:theme.textMuted, fontSize:12, marginBottom:8 }}>{p.region} · {p.supplierName}</div>
+                        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}><div><span style={{ color:theme.accent, fontWeight:700, fontSize:16 }}>{fmtKES(toKES(p.priceTZS))}/MT</span><div style={{ fontSize:10, color:theme.textMuted }}>{fmtTZS(p.priceTZS)} local</div></div><div>📦 {p.quantityMT} MT avail.</div></div>
+                        <button onClick={()=>{ setSelected(p); setQty(5); }} style={{ width:"100%", background:theme.accent, border:"none", borderRadius:10, padding:"10px", fontWeight:600, color:theme.bg, cursor:"pointer", marginTop:12 }}>Purchase Batch</button></div>
+                    </div>
+                ))}
+            </div>
+            {selected && <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.85)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:2000 }}><div style={{ background:theme.card, borderRadius:24, padding:28, maxWidth:460, width:"90%", border:`1px solid ${theme.cardBorder}` }}><div style={{ fontWeight:700, fontSize:20, color:theme.text }}>Lock Escrow Contract</div>
+                <div style={{ margin:"16px 0" }}><label style={{ fontSize:12, color:theme.textMuted }}>Order Size (MT, max {selected.quantityMT})</label>
+                <input type="number" min="1" max={selected.quantityMT} value={qty} onChange={e=>setQty(Math.min(selected.quantityMT, Number(e.target.value)))} style={{ width:"100%", background:theme.sidebar, border:`1px solid ${theme.cardBorder}`, borderRadius:8, padding:"10px", color:"white", marginTop:6 }}/></div>
+                <div style={{ background:theme.accentGlow, padding:16, borderRadius:12, marginBottom:20 }}><div style={{ fontSize:14 }}>Total Obligation: <strong style={{ color:theme.accent }}>{fmtKES(toKES(selected.priceTZS)*qty)}</strong></div><div style={{ fontSize:11, color:theme.gold, marginTop:4 }}>🔒 Liquidity held securely in clearing network framework.</div></div>
+                <div style={{ display:"flex", gap:12 }}><button onClick={()=>setSelected(null)} style={{ flex:1, background:"transparent", border:`1px solid ${theme.cardBorder}`, borderRadius:8, color:theme.text }}>Abort</button>
+                <button onClick={()=>{ dispatch({ type: 'PLACE_ORDER', product: selected, qtyMT: qty, buyerId: "B1", buyerName: "Nairobi Fresh Depot", totalKES: toKES(selected.priceTZS)*qty }); notify("Order deployed to clearing system."); setSelected(null); }} style={{ flex:2, background:theme.accent, border:"none", borderRadius:8, padding:"10px", fontWeight:600, color:theme.bg }}>Execute Placement</button></div></div></div>}
+        </div>;
+    };
+
+    const OrdersPanel = ({ context, notify, userRole }) => {
+        const { state, dispatch } = context;
+        return <div style={{ padding:24 }}><div style={{ fontSize:22, fontWeight:800, marginBottom:20 }}>Logistics & Order Pipeline</div>
+            <div style={{ display:"flex", flexDirection:"column", gap:16 }}>{state.orders.map(order => { 
+                const esc = state.escrow[order.escrowId]; 
+                return <div key={order.id} style={{ background:theme.card, borderRadius:16, border:`1px solid ${theme.cardBorder}`, padding:20 }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", flexWrap:"wrap" }}>
+                        <div><div style={{ fontWeight:700, fontSize:16 }}>{order.id} : {order.product}</div><div style={{ fontSize:12, color:theme.textMuted }}>Volume: {order.quantityMT} MT · Valuation: {fmtKES(order.totalKES)}</div></div>
+                        <div><span style={{ padding:"4px 12px", borderRadius:20, fontSize:11, background: order.status==="disputed"?theme.red:theme.accentGlow, color: order.status==="disputed"?"white":theme.accent }}>{order.status.toUpperCase()}</span></div>
+                    </div>
+                    <div style={{ display:"flex", gap:8, marginTop:16 }}>{order.tracking.map((t,i)=><div key={i} style={{ fontSize:11, background:t.done?theme.accentGlow:"#1A2620", color:t.done?theme.accent:theme.textDim, padding:"6px 12px", borderRadius:8 }}>{t.stage} {t.done?"✓":"⏳"}</div>)}</div>
+                    <div style={{ marginTop:16, display:"flex", gap:12 }}>
+                        {userRole!=="buyer" && order.status!=="delivered" && order.status!=="disputed" && <button onClick={()=>{ dispatch({ type: 'ADVANCE_TRACKING', orderId: order.id }); notify("Logistics segment logged."); }} style={{ background:theme.blue, border:"none", padding:"6px 12px", borderRadius:6, fontSize:12, color:"white", cursor:"pointer" }}>Progress Freight Stage</button>}
+                        {userRole==="buyer" && order.status==="delivered" && !order.accepted && <button onClick={()=>{ dispatch({ type:'CONFIRM_DELIVERY', orderId:order.id }); notify("Settlement released to provider."); }} style={{ background:theme.accent, border:"none", padding:"6px 12px", borderRadius:6, fontSize:12, color:theme.bg, cursor:"pointer" }}>Verify & Finalize Release</button>}
+                        {order.status!=="disputed" && !order.accepted && <button onClick={()=>{ dispatch({ type:'RAISE_DISPUTE', orderId:order.id }); notify("Arbitration file generated."); }} style={{ background:"transparent", border:`1px solid ${theme.red}`, padding:"6px 12px", borderRadius:6, fontSize:12, color:theme.red, cursor:"pointer" }}>File System Dispute</button>}
+                    </div>
+                </div>;
+            })}</div></div>;
+    };
+
+    const NewProductForm = ({ context, notify }) => {
+        const { dispatch } = context;
+        const [form, setForm] = useState({ product:"Yellow Maize", grade:"Grade 1", moisture:13.0, quantityMT:50, priceTZS:650000, packing:"50kg bag", description:"High yield", supplierName:"Kilosa Grain Co.", supplierId:"S1", images:["🌽"] });
+        return <div style={{ padding:24, maxWidth:560 }}><div style={{ fontSize:22, fontWeight:800, marginBottom:16 }}>Declare Production Batch</div>
+            <div style={{ background:theme.card, borderRadius:20, padding:24, border:`1px solid ${theme.cardBorder}`, display:"flex", flexDirection:"column", gap:14 }}>
+                <div><label style={{ fontSize:12, color:theme.textMuted }}>Crop / Product Category</label><input value={form.product} onChange={e=>setForm({...form, product:e.target.value})} style={{ width:"100%", background:theme.sidebar, border:`1px solid ${theme.cardBorder}`, borderRadius:8, padding:10, color:"white", marginTop:4 }}/></div>
+                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+                    <div><label style={{ fontSize:12, color:theme.textMuted }}>Moisture Profile (%)</label><input type="number" step="0.1" value={form.moisture} onChange={e=>setForm({...form, moisture: parseFloat(e.target.value)||0})} style={{ width:"100%", background:theme.sidebar, border:`1px solid ${theme.cardBorder}`, borderRadius:8, padding:10, color:"white", marginTop:4 }}/></div>
+                    <div><style></style><label style={{ fontSize:12, color:theme.textMuted }}>Metrics (MT)</label><input type="number" value={form.quantityMT} onChange={e=>setForm({...form, quantityMT: parseInt(e.target.value,10)||0})} style={{ width:"100%", background:theme.sidebar, border:`1px solid ${theme.cardBorder}`, borderRadius:8, padding:10, color:"white", marginTop:4 }}/></div>
+                </div>
+                <div><label style={{ fontSize:12, color:theme.textMuted }}>Price Matrix Valuation (TZS per MT)</label><input type="number" value={form.priceTZS} onChange={e=>setForm({...form, priceTZS: parseInt(e.target.value,10)||0})} style={{ width:"100%", background:theme.sidebar, border:`1px solid ${theme.cardBorder}`, borderRadius:8, padding:10, color:"white", marginTop:4 }}/></div>
+                <button onClick={()=>{ if(!form.product)return; dispatch({ type:'ADD_PRODUCT_TO_QC', payload: form }); notify("Batch pushed to inspector queues."); }} style={{ background:theme.accent, border:"none", padding:12, borderRadius:8, fontWeight:600, color:theme.bg, cursor:"pointer", marginTop:10 }}>Queue for Regional Laboratory QC</button>
+            </div></div>;
+    };
+
+    const QCQueuePanel = ({ context, notify }) => {
+        const { state, dispatch } = context;
+        return <div style={{ padding:24 }}><div style={{ fontSize:22, fontWeight:800, marginBottom:16 }}>Phytosanitary & Lab Validation Registry</div>
+            <div style={{ display:"flex", flexDirection:"column", gap:12 }}>{state.qcQueue.map(q => <div key={q.id} style={{ background:theme.card, padding:16, borderRadius:12, border:`1px solid ${theme.cardBorder}` }}>
+                <div><strong>{q.product}</strong> from {q.supplierName}</div><div style={{ fontSize:13, color:theme.textMuted, margin:"6px 0" }}>Moisture Analysis: {q.moisture}% · Total Volume: {q.quantityMT} MT</div>
+                <div style={{ display:"flex", gap:8, marginTop:8 }}><button onClick={()=>{ dispatch({ type:'ADMIN_APPROVE_QC', qcItem:q }); notify("Item passed border clearing requirements."); }} style={{ background:theme.accent, border:"none", padding:"6px 12px", borderRadius:6, fontSize:12, color:theme.bg, cursor:"pointer" }}>Pass Laboratory Assay</button>
+                <button onClick={()=>{ dispatch({ type:'ADMIN_REJECT_QC', qcId:q.id }); notify("Batch quarantined due to failure."); }} style={{ background:"transparent", border:`1px solid ${theme.red}`, color:theme.red, padding:"6px 12px", borderRadius:6, fontSize:12, cursor:"pointer" }}>Quarantine Batch</button></div>
+            </div>)}</div></div>;
+    };
+
+    const EscrowOverview = ({ context }) => {
+        const { state } = context;
+        const total = Object.values(state.escrow).reduce((acc,curr)=>curr.status==="held"? acc+curr.balanceKES:acc,0);
+        return <div style={{ padding:24 }}><div style={{ fontSize:22, fontWeight:800 }}>Escrow Safeguard Summary</div>
+            <div style={{ background:theme.card, padding:24, borderRadius:16, border:`1px solid ${theme.cardBorder}`, marginTop:16 }}><div style={{ fontSize:32, fontWeight:800, color:theme.gold }}>{fmtKES(total)}</div><div style={{ fontSize:12, color:theme.textMuted }}>Active Locked Settlement Liquidity</div></div>
+        </div>;
+    };
+
+    const AuditPanel = ({ context }) => <div style={{ padding:24 }}><div style={{ fontSize:22, fontWeight:800, marginBottom:16 }}>System Immutable Operations Log</div><div style={{ background:theme.card, borderRadius:12, border:`1px solid ${theme.cardBorder}`, overflow:"hidden" }}><table style={{ width:"100%", textAlign:"left", borderCollapse:"collapse" }}><thead style={{ background:"rgba(255,255,255,0.02)" }}><tr style={{ textAlign:"left" }}><th style={{ padding:12, fontSize:13 }}>Timestamp</th><th style={{ padding:12, fontSize:13 }}>Operation ID</th><th style={{ padding:12, fontSize:13 }}>Verification Record</th></tr></thead><tbody>{context.state.auditLog.map(l=><tr key={l.id} style={{ borderBottom:`1px solid ${theme.cardBorder}` }}><td style={{ padding:12, fontSize:12 }}>{l.ts}</td><td style={{ padding:12, fontSize:12, fontWeight:600 }}>{l.action}</td><td style={{ padding:12, fontSize:12, color:theme.textMuted }}>{l.notes}</td></tr>)}</tbody></table></div></div>;
+
+    const Dashboard = ({ user }) => <div style={{ padding:24 }}><div style={{ fontSize:24, fontWeight:800 }}>Control Hub Dashboard</div><div style={{ color:theme.textMuted, fontSize:14 }}>Account Scope: {user.name} ({user.role})</div><div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))", gap:16, marginTop:24 }}><div style={{ background:theme.card, border:`1px solid ${theme.cardBorder}`, padding:20, borderRadius:16 }}><div style={{ fontSize:12, color:theme.textMuted }}>Network Rate parity</div><div style={{ fontSize:20, fontWeight:700, color:theme.accent, marginTop:6 }}>1 TZS = {EXCHANGE.TZS_KES} KES</div></div><div style={{ background:theme.card, border:`1px solid ${theme.cardBorder}`, padding:20, borderRadius:16 }}><div style={{ fontSize:12, color:theme.textMuted }}>Nairobi Liquidity Base</div><div style={{ fontSize:20, fontWeight:700, color:theme.blue, marginTop:6 }}>USD/KES {EXCHANGE.USD_KES}</div></div></div></div>;
+
+    // MAIN APP ENTRY
+    const App = () => {
+        const [user, setUser] = useState(DEMO_USERS["buyer@kilimo.com"]);
+        const [activeTab, setActiveTab] = useState("dashboard");
+        const [notification, setNotification] = useState(null);
+        const [state, dispatch] = useReducer(appReducer, { products: initialProducts, qcQueue: initialQcQueue, orders: initialOrders, escrow: initialEscrow, auditLog: initialAuditLog });
+        const notify = (msg) => setNotification(msg);
+        
+        return <div style={{ display:"flex", background:theme.bg, minHeight:"100vh" }}>
+            <Sidebar user={user} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={()=>setUser(null)}/>
+            <main style={{ flex:1, height:"100vh", overflowY:"auto" }}>
+                <div style={{ borderBottom:`1px solid ${theme.cardBorder}`, padding:"14px 24px", display:"flex", justifyContent:"space-between", background:"rgba(10,15,13,0.5)", backdropFilter:"blur(8px)", position:"sticky", top:0, zIndex:1000 }}><div style={{ fontSize:13 }}>📡 Live Gateway Network Pool</div><div>{user.email}</div></div>
+                {(() => {
+                    switch(activeTab){
+                        case "dashboard": return <Dashboard user={user}/>;
+                        case "marketplace": return <Marketplace context={{state, dispatch}} notify={notify}/>;
+                        case "products": return <div style={{ padding:24 }}><h3>Supplier Inventory Framework</h3></div>;
+                        case "new_product": return <NewProductForm context={{state, dispatch}} notify={notify}/>;
+                        case "orders": case "tracking": case "disputes": return <OrdersPanel context={{state, dispatch}} notify={notify} userRole={user.role}/>;
+                        case "qc_queue": return <QCQueuePanel context={{state, dispatch}} notify={notify}/>;
+                        case "escrow": return <EscrowOverview context={{state, dispatch}}/>;
+                        case "audit_log": return <AuditPanel context={{state, dispatch}}/>;
+                        default: return <Dashboard user={user}/>;
+                    }
+                })()}
+            </main>
+            {notification && <Notification msg={notification} onClose={()=>setNotification(null)}/>}
+        </div>;
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "rice": {
+    "creator": "rumpleteaser",
+    "url": "https://www.flickr.com/photos/45958245@N00/6045033001",
+    "license": "by",
+    "file": "rice.jpg",
+    "size": 260549
+  },
+  "sorghum": {
+    "creator": "USDAgov",
+    "url": "https://www.flickr.com/photos/41284017@N08/8496696689",
+    "license": "by",
+    "file": "sorghum.jpg",
+    "size": 316741
+  },
+  "beans": {
+    "creator": "Vegan Photo",
+    "url": "https://www.flickr.com/photos/141397992@N02/27323245771",
+    "license": "by",
+    "file": "beans.jpg",
+    "size": 257677
+  },
+  "coffee": {
+    "creator": "mckaysavage",
+    "url": "https://www.flickr.com/photos/56796376@N00/8806260388",
+    "license": "by",
+    "file": "coffee.jpg",
+    "size": 113066
+  },
+  "sunflower": {
+    "creator": "Dominic's pics",
+    "url": "https://www.flickr.com/photos/64097751@N00/5343849351",
+    "license": "by",
+    "file": "sunflower.jpg",
+    "size": 223253
+  },
+  "wheat": {
+    "creator": "Knowles Gallery",
+    "url": "https://www.flickr.com/photos/36224384@N08/7877089242",
+    "license": "by",
+    "file": "wheat.jpg",
+    "size": 321105
+  }
+}

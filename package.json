@@ -1,0 +1,20 @@
+{
+    "name": "kilimolink",
+    "version": "1.0.0",
+    "private": true,
+    "workspaces": [
+        "frontend",
+        "backend"
+    ],
+    "scripts": {
+        "install:all": "npm install --workspace frontend && npm install --workspace backend",
+        "start:backend": "npm run dev --workspace backend",
+        "start:frontend": "npm run dev --workspace frontend",
+        "start:all": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "concurrently": "^8.2.2",
+        "vitest": "^4.1.10"
+    }
+}
